@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tic‑Tac‑Toe • Bootstrap Single File</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --x-color: #16a34a; /* green */
+      --o-color: #f97316; /* orange */
+      --grid-bg: #0f172a; /* slate-900 */
+      --card-bg: #0b1020; /* deep space */
+      --accent-1: #22d3ee; /* cyan */
+      --accent-2: #a78bfa; /* purple */
+    }
+    html,body{height:100%; background: radial-gradient(1200px 600px at 10% -10%, rgba(34,211,238,.15), transparent 40%),
+                                       radial-gradient(1000px 500px at 110% 10%, rgba(167,139,250,.15), transparent 40%),
+                                       #050816; color:#e5e7eb; font-family:Poppins, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";}
+    .game-card{background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border: 0; border-radius: 1.25rem; box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06) inset;}
+    .fancy-border{position: relative; border-radius: 1.25rem;}
+    .fancy-border::before{content:""; position:absolute; inset:-2px; border-radius: inherit; padding:2px; background: conic-gradient(from 180deg, var(--accent-1), var(--accent-2), var(--accent-1)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: spin 6s linear infinite;}
+    @keyframes spin{to{transform: rotate(360deg);}}
+
+    /* Header image and animation */
+    .hero-img{
+      max-height: 220px; object-fit: cover; border-radius: 1rem; border: 3px solid rgba(255,255,255,.12);
+      box-shadow: 0 10px 30px rgba(0,0,0,.45);
+      animation: floaty 6s ease-in-out infinite;
+    }
+    @keyframes floaty{0%,100%{transform: translateY(0)}50%{transform: translateY(-8px)}}
+
+    .badge-soft{background: rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.15);}
+
+    /* Grid */
+    .board{display:grid; grid-template-columns: repeat(3, 1fr); gap: 14px; background: radial-gradient(circle at 30% 20%, rgba(34,211,238,.12), transparent 35%), radial-gradient(circle at 70% 80%, rgba(167,139,250,.12), transparent 40%), #0a0f22; padding: 18px; border-radius: 1rem; position: relative;}
+    .cell{aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; font-weight:800; font-size: clamp(2.6rem, 6vw, 4.2rem); cursor:pointer; user-select:none; border-radius: 22px; position:relative; background: linear-gradient(180deg, #0f1a3a, #0a122a); color:#fff; transition: transform .12s ease, box-shadow .2s ease;}
+
+    /* Lux border for cells */
+    .cell::before{content:""; position:absolute; inset:0; border-radius: 22px; padding:2px; background: linear-gradient(135deg, rgba(34,211,238,.9), rgba(167,139,250,.9)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity:.35; transition:opacity .2s ease;}
+    .cell:hover{transform: translateY(-2px); box-shadow: 0 12px 24px rgba(0,0,0,.35);} 
+    .cell:hover::before{opacity:.6}
+
+    .cell.disabled{cursor:not-allowed; opacity:.9}
+    .mark{transform: scale(.9); filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); animation: pop .15s ease-out;}
+    @keyframes pop{0%{transform: scale(.4); opacity: .5}100%{transform: scale(.9); opacity:1}}
+
+    .mark.x{color: var(--x-color);} 
+    .mark.o{color: var(--o-color);} 
+
+    .winner-cell{box-shadow: 0 0 0 3px rgba(255,255,255,.2) inset, 0 0 0 4px rgba(34,211,238,.35) inset, 0 18px 28px rgba(0,0,0,.55) !important; animation: glow 1.2s ease-in-out infinite alternate;}
+    @keyframes glow{from{filter: drop-shadow(0 0 0 rgba(34,211,238,.0))}to{filter: drop-shadow(0 0 16px rgba(34,211,238,.5))}}
+
+    .status-dot{width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:8px; background: #94a3b8; box-shadow:0 0 0 0 rgba(148,163,184,.7); animation: pulse 2s infinite;}
+    .status-x{background: var(--x-color)}
+    .status-o{background: var(--o-color)}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(148,163,184,.7)}70%{box-shadow:0 0 0 12px rgba(148,163,184,0)}100%{box-shadow:0 0 0 0 rgba(148,163,184,0)}}
+
+    .btn-glass{background: rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); color:#e5e7eb}
+    .btn-glass:hover{background: rgba(255,255,255,.12); color:#fff}
+
+    .footer-note{font-size:.9rem; color:#aab1c5}
+
+    /* Confetti (simple CSS-only) */
+    .confetti{pointer-events:none; position:fixed; inset:0; overflow:hidden; z-index: 9999;}
+    .confetti i{position:absolute; width:8px; height:14px; top:-20px; background: currentColor; opacity:.95; animation: fall 2.2s linear forwards;}
+    @keyframes fall{to{transform: translateY(110vh) rotate(260deg)}}
+  </style>
+</head>
+<body>
+  <div class="container py-4 py-md-5">
+    <!-- Header / Hero -->
+    <div class="row g-4 align-items-center mb-3">
+      <div class="col-12 col-lg-6">
+        <h1 class="display-5 fw-bold lh-1">Tic‑Tac‑Toe <span class="badge badge-soft rounded-pill ms-2">Single File</span></h1>
+        <p class="lead mt-2">Play a beautiful, responsive game. <strong style="color:var(--x-color)">X</strong> is green, <strong style="color:var(--o-color)">O</strong> is orange. First to 3 in a row wins!</p>
+        <div class="d-flex gap-2 flex-wrap mt-3">
+          <button class="btn btn-glass" id="resetBtn" type="button">Reset Game</button>
+          <button class="btn btn-outline-light" id="newRoundBtn" type="button">New Round</button>
+        </div>
+      </div>
+      <div class="col-12 col-lg-6 text-center text-lg-end">
+        <!-- Top picture with subtle animation -->
+        <img class="hero-img w-100" alt="Tic Tac Toe Board" src="https://images.unsplash.com/photo-1553481187-be93c21490a9?q=80&w=1400&auto=format&fit=crop" />
+      </div>
+    </div>
+
+    <!-- Game Card -->
+    <div class="fancy-border">
+      <div class="card game-card">
+        <div class="card-body p-4 p-md-5">
+          <!-- Status -->
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span id="turnDot" class="status-dot status-x"></span>
+              <div id="statusText" class="fw-semibold">Turn: <span style="color:var(--x-color)">X</span></div>
+            </div>
+            <div class="d-flex gap-3 small text-uppercase">
+              <div><span class="fw-bold" style="color:var(--x-color)">X</span>: <span id="scoreX">0</span></div>
+              <div><span class="fw-bold" style="color:var(--o-color)">O</span>: <span id="scoreO">0</span></div>
+              <div>Draws: <span id="scoreD">0</span></div>
+            </div>
+          </div>
+
+          <!-- Board -->
+          <div class="board" id="board" aria-label="Tic Tac Toe Board" role="grid">
+            <!-- 9 cells -->
+          </div>
+
+          <div class="text-center mt-3 footer-note">Tip: click any empty square to place your mark.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mt-4 footer-note">Made with <span style="color:var(--accent-1)">Bootstrap</span> • No external JS frameworks</div>
+  </div>
+
+  <!-- Winner Modal -->
+  <div class="modal fade" id="resultModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="background:#0b1020; color:#e5e7eb; border:1px solid rgba(255,255,255,.15)">
+        <div class="modal-header border-0">
+          <h5 class="modal-title">Game Result</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="resultText" class="fs-4 fw-bold text-center"></div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-glass" data-bs-dismiss="modal">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    (function(){
+      const boardEl = document.getElementById('board');
+      const statusText = document.getElementById('statusText');
+      const turnDot = document.getElementById('turnDot');
+      const scoreXEl = document.getElementById('scoreX');
+      const scoreOEl = document.getElementById('scoreO');
+      const scoreDEl = document.getElementById('scoreD');
+      const resetBtn = document.getElementById('resetBtn');
+      const newRoundBtn = document.getElementById('newRoundBtn');
+      const confetti = document.getElementById('confetti');
+      const resultModal = new bootstrap.Modal(document.getElementById('resultModal'));
+      const resultText = document.getElementById('resultText');
+
+      const WIN_LINES = [
+        [0,1,2],[3,4,5],[6,7,8], // rows
+        [0,3,6],[1,4,7],[2,5,8], // cols
+        [0,4,8],[2,4,6]          // diagonals
+      ];
+
+      let grid, xTurn, gameOver, scoreX = 0, scoreO = 0, scoreD = 0;
+
+      function initBoard(){
+        boardEl.innerHTML = '';
+        for(let i=0;i<9;i++){
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cell';
+          btn.setAttribute('role','gridcell');
+          btn.setAttribute('aria-label','cell ' + (i+1));
+          btn.dataset.index = i;
+          btn.addEventListener('click', onCellClick, { once: true });
+          boardEl.appendChild(btn);
+        }
+      }
+
+      function setTurnUI(){
+        if(xTurn){
+          statusText.innerHTML = 'Turn: <span style="color:var(--x-color)">X</span>';
+          turnDot.classList.add('status-x');
+          turnDot.classList.remove('status-o');
+        }else{
+          statusText.innerHTML = 'Turn: <span style="color:var(--o-color)">O</span>';
+          turnDot.classList.add('status-o');
+          turnDot.classList.remove('status-x');
+        }
+      }
+
+      function gameReset(full=false){
+        grid = Array(9).fill(null);
+        xTurn = true;
+        gameOver = false;
+        initBoard();
+        setTurnUI();
+        if(full){ scoreX = scoreO = scoreD = 0; syncScores(); }
+      }
+
+      function syncScores(){
+        scoreXEl.textContent = scoreX; scoreOEl.textContent = scoreO; scoreDEl.textContent = scoreD;
+      }
+
+      function onCellClick(e){
+        if(gameOver) return;
+        const idx = +e.currentTarget.dataset.index;
+        if(grid[idx]) return;
+        const mark = xTurn ? 'X' : 'O';
+        grid[idx] = mark;
+        renderMark(e.currentTarget, mark);
+        const win = checkWin();
+        if(win){ endGame(mark, win); return; }
+        if(grid.every(Boolean)){ endGame('D'); return; }
+        xTurn = !xTurn; setTurnUI();
+      }
+
+      function renderMark(cell, mark){
+        const span = document.createElement('span');
+        span.className = 'mark ' + (mark==='X' ? 'x' : 'o');
+        span.textContent = mark;
+        cell.appendChild(span);
+        cell.classList.add('disabled');
+      }
+
+      function checkWin(){
+        for(const line of WIN_LINES){
+          const [a,b,c] = line;
+          if(grid[a] && grid[a]===grid[b] && grid[a]===grid[c]) return line;
+        }
+        return null;
+      }
+
+      function highlightWin(line){
+        [...boardEl.children].forEach((c,i)=>{ if(line.includes(i)) c.classList.add('winner-cell'); });
+      }
+
+      function confettiBoom(){
+        confetti.innerHTML='';
+        const colors = ['#22d3ee','#a78bfa','#f97316','#16a34a','#fde047','#f472b6'];
+        for(let i=0;i<80;i++){
+          const p = document.createElement('i');
+          p.style.left = Math.random()*100 + 'vw';
+          p.style.color = colors[Math.floor(Math.random()*colors.length)];
+          p.style.transform = `rotate(${Math.random()*360}deg)`;
+          p.style.animationDelay = (Math.random()*0.6)+'s';
+          confetti.appendChild(p);
+        }
+        setTimeout(()=> confetti.innerHTML='', 2600);
+      }
+
+      function endGame(mark, line){
+        gameOver = true;
+        if(line){ highlightWin(line); }
+        if(mark==='X'){ scoreX++; resultText.innerHTML = 'Winner: <span style="color:var(--x-color)">X</span>'; confettiBoom(); }
+        else if(mark==='O'){ scoreO++; resultText.innerHTML = 'Winner: <span style="color:var(--o-color)">O</span>'; confettiBoom(); }
+        else { scoreD++; resultText.textContent = 'Draw!'; }
+        syncScores();
+        resultModal.show();
+        // Disable remaining cells
+        [...boardEl.children].forEach(c=> c.classList.add('disabled'));
+      }
+
+      // Buttons
+      resetBtn.addEventListener('click', ()=> gameReset(true));
+      newRoundBtn.addEventListener('click', ()=> gameReset(false));
+
+      // First load
+      gameReset();
+    })();
+  </script>
+</body>
+</html>
